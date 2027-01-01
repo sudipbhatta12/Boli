@@ -4,7 +4,7 @@ Offline English and Nepali voice typing, local notes, meeting imports and recove
 
 - Windows x64 — extract the Windows **-app.zip** and open **Boli.exe**.
 - Linux x64 — extract the Linux **-app.tar.gz** and open **Boli**.
-- Apple silicon — choose the macOS **-app.zip** when available and move Boli.app to Applications. The smaller macOS archive uses Python 3.12.
+- Apple silicon — extract the macOS **-app.zip** and move Boli.app to Applications. The smaller macOS archive uses Python 3.12.
 - Archives without **-app** are smaller Python 3.12 packages. The native Ubuntu GNOME dashboard is available from source.
 
 First launch downloads about 269 MB of model files. Hold Alt or Option and release to finish. Press Escape twice to cancel and retain the audio.

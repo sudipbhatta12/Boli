@@ -16,14 +16,14 @@
 
 ## Get started
 
-| Computer | Choose a download ending in | Open after extracting |
+| Computer | Download Boli v0.1.0 | Open after extracting |
 |---|---|---|
-| [Windows on x64](docs/install.md#windows) | Windows-x86_64-app.zip | Boli.exe |
-| [Mac with Apple silicon](docs/install.md#macos) | macOS-arm64-app.zip | Boli.app |
-| [Linux on x64](docs/install.md#linux) | Linux-x86_64-app.tar.gz | Boli |
-| [Ubuntu GNOME native dashboard](docs/install.md#native-ubuntu-gnome) | Source code | install-linux.sh |
+| [Windows on x64](docs/install.md#windows) | [127 MB · ZIP](https://github.com/sudipbhatta12/Boli/releases/download/v0.1.0/Boli-Windows-x86_64-app.zip) | Boli.exe |
+| [Mac with Apple silicon](docs/install.md#macos) | [91 MB · ZIP](https://github.com/sudipbhatta12/Boli/releases/download/v0.1.0/Boli-macOS-arm64-app.zip) | Boli.app |
+| [Linux on x64](docs/install.md#linux) | [158 MB · tar.gz](https://github.com/sudipbhatta12/Boli/releases/download/v0.1.0/Boli-Linux-x86_64-app.tar.gz) | Boli |
+| [Ubuntu GNOME native dashboard](docs/install.md#native-ubuntu-gnome) | [Source ZIP](https://github.com/sudipbhatta12/Boli/archive/refs/tags/v0.1.0.zip) | install-linux.sh |
 
-Use the **-app** download for the bundled desktop client. The smaller Python packages require Python 3.12. The screenshots on this page show the native GNOME edition. The portable app uses the same Rust speech, formatting and history core with a Python/Tk interface. [See the differences](docs/install.md#which-edition).
+The first three downloads bundle the desktop runtime. [Verify checksums](docs/install.md#verify-the-archive) before opening the app. The [smaller packages](https://github.com/sudipbhatta12/Boli/releases/tag/v0.1.0) require Python 3.12. The screenshots on this page show the native GNOME edition. The portable app uses the same Rust speech, formatting and history core with a Python/Tk interface. [See the differences](docs/install.md#which-edition).
 
 **Want help installing?** Paste this into a local AI assistant that has permission to install software.
 
