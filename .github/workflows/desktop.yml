@@ -19,24 +19,29 @@ jobs:
           python-version: '3.12'
       - run: rustc --version
       - run: python build.py
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2
+      - run: python -m pip install -r requirements.txt
+      - run: python -c "import av, sounddevice, faster_whisper, onnx_asr, shruti_onnx, tkinter"
       - run: python tests.py
       - run: python -m compileall -q desktop.py engine.py models.py
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
           sudo apt-get install -y libayatana-appindicator3-1 libgtk-3-0t64 xvfb xauth
           rustc --edition=2021 native/main.rs -O -o boli
-          python -m pip install Pillow
           xvfb-run -a python tests.py --ui
+      - if: runner.os != 'Linux'
+        run: python tests.py --ui
+      - run: python package_desktop.py
+      - name: Test extracted package
+        shell: bash
+        run: |
+          python -m zipfile -e dist/*.zip unpacked
+          cd unpacked/Boli-*
+          python tests.py
       - uses: actions/upload-artifact@v4
         with:
           name: boli-${{ runner.os }}-${{ runner.arch }}-py312
-          path: |
-            *.py
-            boli_core.*
-            assets/
-            native/
-            install-linux.sh
-            models.json
-            requirements.txt
-            README.md
+          path: dist/*.zip
+          compression-level: 0
+          if-no-files-found: error

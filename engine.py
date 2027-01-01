@@ -116,7 +116,7 @@ def worker(conn, cpu):
     try:
         import numpy as np
 
-        while conn.poll(60):
+        while conn.poll(30):
             key, data = conn.recv()
             try:
                 x = (np.frombuffer(data, dtype="<i2").astype("<f4") / 32768.0).tobytes()

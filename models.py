@@ -25,7 +25,7 @@ def install(extended=False):
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             print("Downloading", group, dest.name, flush=True)
-            tmp = dest.with_suffix(".partial")
+            tmp = dest.with_name(dest.name + ".partial")
             with (
                 urllib.request.urlopen(spec["url"], timeout=90) as r,
                 tmp.open("wb") as f,
