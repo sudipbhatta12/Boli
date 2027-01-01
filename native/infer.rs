@@ -14,6 +14,7 @@ pub struct Models {
     ctor: Py,
     det: Option<Py>,
     en: Option<Py>,
+    cpu_english: Option<Py>,
     ne: Option<Py>,
     indic: Option<Py>,
     shruti: Option<Py>,
@@ -74,6 +75,7 @@ impl Models {
             ctor: Py::module("faster_whisper")?.attr("WhisperModel")?,
             det: None,
             en: None,
+            cpu_english: None,
             ne: None,
             indic: None,
             shruti: None,
@@ -117,6 +119,8 @@ impl Models {
         opt.set("intra_op_num_threads", int(2))?;
         opt.set("inter_op_num_threads", int(1))?;
         opt.set("enable_cpu_mem_arena", flag(false))?;
+        opt.attr("add_session_config_entry")?
+            .call(&[st("session.intra_op.allow_spinning"), st("0")], &[])?;
         let dir = self.root.join(if gpu { "indic-gpu" } else { "indic" });
         let mut kwargs = vec![("path", st(dir.to_str().ok_or(())?)), ("sess_options", opt)];
         if gpu {
@@ -372,7 +376,7 @@ impl Models {
             (
                 "beam_size",
                 int(if k == b'E' && a.len() <= 4 * 64000 {
-                    1
+                    2
                 } else {
                     3
                 }),
@@ -392,9 +396,17 @@ impl Models {
         }
         Ok(words.join(" "))
     }
-    fn cpu_en(&self, a: &[u8]) -> Res<String> {
+    fn cpu_en(&mut self, a: &[u8]) -> Res<String> {
         if !self.root.join("recognize").is_file() {
-            let model = load(&self.ctor, self.root.join("detector"), false)?;
+            // Auto already loaded this exact CPU model for language detection.
+            let model = if !self.gpu && self.det.is_some() {
+                self.det.as_ref().ok_or(())?
+            } else {
+                if self.cpu_english.is_none() {
+                    self.cpu_english = Some(load(&self.ctor, self.root.join("detector"), false)?);
+                }
+                self.cpu_english.as_ref().ok_or(())?
+            };
             let segments = model
                 .attr("transcribe")?
                 .call(
@@ -402,7 +414,7 @@ impl Models {
                     &[
                         ("language", st("en")),
                         ("temperature", float(0.)),
-                        ("beam_size", int(2)),
+                        ("beam_size", int(3)),
                         ("condition_on_previous_text", flag(false)),
                     ],
                 )?
@@ -492,6 +504,9 @@ impl Models {
                 self.warm(lang)?;
             } else if !self.cuda_indic() {
                 let _ = self.load_compact();
+            } else if self.indic.is_none() && self.ne.is_none() {
+                // Prepare the Nepali model while the microphone is still open.
+                self.indic = self.build_indic(true).ok();
             }
             return Ok("OK".into());
         }
@@ -551,7 +566,14 @@ impl Models {
                 if !names.contains(&engine) {
                     names.push(engine)
                 }
-                parts.push(t)
+                // A CTC decoder can emit the same combining vowel twice.
+                let mut clean = String::with_capacity(t.len());
+                for c in t.chars() {
+                    if !matches!(c, '\u{093e}'..='\u{094c}') || !clean.ends_with(c) {
+                        clean.push(c);
+                    }
+                }
+                parts.push(clean)
             }
         }
         Ok(format!("{}\t{}", names.join(" + "), parts.join(" ")))

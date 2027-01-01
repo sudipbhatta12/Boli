@@ -124,6 +124,19 @@ fn desktop_test() {
             .any(|x| ('\u{0900}'..='\u{097f}').contains(&x)));
         app.action(OPEN);
         shot(app.panel.win, "panel.png");
+        let id = app.history.rows[1].id;
+        app.action(POINT + id as usize);
+        assert_eq!(app.panel.detail, Some(id));
+        app.action(PLAY);
+        assert_eq!(app.play.as_ref().unwrap().0, id);
+        app.action(PLAY);
+        app.action(BACK);
+        assert_eq!(app.panel.detail, None);
+        app.action(INSIGHTS);
+        app.action(FILTER + 1);
+        assert_eq!(app.panel.filter, Some(1));
+        app.action(FILTER + 1);
+        assert_eq!(app.panel.filter, None);
         app.action(PANEL);
         shot(app.panel.win, "integration-settings.png");
         app.action(OPEN);
@@ -325,7 +338,17 @@ fn dashboard_test() {
         fs::copy(root.join(f), dir.join(f)).unwrap();
     }
     let mut h = History::load(dir.join("history")).unwrap();
-    for (s,t,n) in [("Cancelled","",7),("English","Let’s move the recording session to Friday morning. I’ll send the updated schedule after lunch.",12),("नेपाली","आज हामी काठमाडौंमा भएको बैठकका मुख्य बुँदाहरूबारे छलफल गर्छौँ।",8),("नेपाली + English","भोलिको meeting बिहान दस बजे सुरु हुन्छ। Please send me the notes.",9)]{h.create(&vec![0;32000*n]).unwrap();h.rows[0].save(t,s).unwrap();}
+    for (s,t,n) in [
+        ("English","I’ve put the sketches and the photographs in a shared folder.",6),
+        ("नेपाली","आजको मौसम सफा छ।",3),
+        ("English","Please send the final agenda to the team before we leave for the village tomorrow morning.",9),
+        ("नेपाली","हामी शनिबार बिहानै पोखरा जानेछौँ।",4),
+        ("English","Let’s ask the community library about hosting the workshop next month.",7),
+        ("नेपाली","भोलि भेटौँला।",2),
+        ("Cancelled","",7),("English","Let’s move the recording session to Friday morning. I’ll send the updated schedule after lunch.",12),("नेपाली","आज हामी काठमाडौंमा भएको बैठकका मुख्य बुँदाहरूबारे छलफल गर्छौँ।",8),("नेपाली + English","भोलिको meeting बिहान दस बजे सुरु हुन्छ। Please send me the notes.",9)]{h.create(&vec![0;32000*n]).unwrap();h.rows[0].save(t,s).unwrap();}
+    for (i, e) in h.rows.iter_mut().enumerate() {
+        e.id -= i as u64 * 540000;
+    }
     env::set_var("GDK_BACKEND", "x11");
     unsafe {
         gtk_init(NIL, NIL);
@@ -339,7 +362,19 @@ fn dashboard_test() {
             shot(p.win, &format!("{scene}.png"));
         }
         p.set_scene(0);
-        p.new_note(&h.rows[1].text);
+        library::create(
+            &dir,
+            "Workshop outline\nPlan a one-hour introduction to field recording.",
+        )
+        .unwrap();
+        library::create(&dir, "किताबको सूची\nकविता, कथा र संस्मरण।").unwrap();
+        let id=library::create(&dir,"Field recording · Pokhara\nFriday, 10 am\n\nWe’ll meet at the library before the walk to the lake. The first group will record the sound of the boats. The second group will interview the boat builders.\n\nकामको बाँडफाँट\n\n१. माया र दीपकले रेकर्डर जाँच गर्नेछन्।\n२. सुमनले अन्तर्वार्ताका प्रश्न तयार गर्नेछन्।\n३. हामी साँझ पाँच बजे फेरि भेट्नेछौँ।").unwrap();
+        fs::write(
+            library::note(&dir, id).with_extension("meeting"),
+            "recording",
+        )
+        .unwrap();
+        p.new_note("आजको बैठकमा हामीले गाउँका पुराना कथाहरू रेकर्ड गर्ने योजना बनायौँ। पहिलो चरणमा तीन पुस्ताका मानिसहरूसँग कुराकानी गर्नेछौँ।\n\nअब के गर्ने?\n\n१. अन्तर्वार्ताका लागि समय मिलाउने।\n२. रेकर्ड गर्नुअघि अनुमति लिने।\n३. प्रत्येक कथाको छोटो परिचय लेख्ने।\n\nअर्को बैठक शुक्रबार बिहान दस बजे हुनेछ।");
         p.refresh(&h, 0, b'A', true, true, 0);
         gtk_entry_set_text(p.title, c"बैठकका मुख्य बुँदा".as_ptr());
         assert!(p.save());
@@ -356,16 +391,36 @@ fn dashboard_test() {
             (RECOVERY, "recovery"),
             (OPEN, "home"),
             (THEME, "light"),
+            (PANEL, "recovery-light"),
+            (GENERAL, "settings-light"),
+            (NOTES, "notes-light"),
+            (MEETINGS, "meetings-light"),
+            (INSIGHTS, "insights-light"),
         ] {
             p.handle(a);
+            if a == THEME {
+                p.set_scene(2);
+            }
             p.refresh(&h, 0, b'A', true, true, 0);
             shot(p.win, &format!("{file}.png"));
+        }
+        p.filter = Some(0);
+        p.refresh(&h, 0, b'A', true, true, 0);
+        shot(p.win, "script.png");
+        p.detail = Some(h.rows[0].id);
+        p.refresh(&h, 0, b'A', true, true, 0);
+        shot(p.win, "recording.png");
+        p.handle(OPEN);
+        for (i, scene) in ["night", "dawn", "day", "dusk"].iter().enumerate() {
+            p.set_scene(i);
+            p.refresh(&h, 0, b'A', true, true, 0);
+            shot(p.win, &format!("{scene}-light.png"));
         }
         p.handle(NOTES);
         p.refresh(&h, 0, b'A', true, true, 0);
         p.handle(NOTE_DEL);
         p.handle(NOTE_DEL);
-        assert!(library::notes(&dir).is_empty());
+        assert_eq!(library::notes(&dir).len(), 3);
         gtk_widget_destroy(p.win);
     }
     fs::remove_dir_all(dir).unwrap();

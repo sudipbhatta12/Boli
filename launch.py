@@ -80,7 +80,20 @@ def verify():
         from engine import cmd
         from models import complete
 
-        assert not complete()
+        if len(sys.argv) == 5:
+            from engine import Speech, imported
+
+            assert complete()
+            speech = Speech()
+            try:
+                for lang, file in zip(("I", "E"), sys.argv[3:]):
+                    transcript = speech.transcribe(imported(file), lang)
+                    assert transcript.strip()
+                    print(lang, transcript, flush=True)
+            finally:
+                speech.stop()
+        else:
+            assert not complete()
         assert cmd("F", text="२ शब्द")
         app = App(test=True)
         for page in app.pages:
