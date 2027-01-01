@@ -1,0 +1,16 @@
+[Unit]
+Description=Boli for the GNOME desktop
+PartOf=graphical-session.target
+After=gnome-session-x11-services-ready.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/boli --background
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=8
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=gnome-session.target

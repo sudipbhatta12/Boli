@@ -1,0 +1,42 @@
+name: Desktop builds
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustc --version
+      - run: python build.py
+      - run: python tests.py
+      - run: python -m compileall -q desktop.py engine.py models.py
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libayatana-appindicator3-1 libgtk-3-0t64 xvfb xauth
+          rustc --edition=2021 native/main.rs -O -o boli
+          python -m pip install Pillow
+          xvfb-run -a python tests.py --ui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boli-${{ runner.os }}-${{ runner.arch }}-py312
+          path: |
+            *.py
+            boli_core.*
+            assets/
+            native/
+            install-linux.sh
+            models.json
+            requirements.txt
+            README.md

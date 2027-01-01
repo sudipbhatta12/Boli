@@ -1,0 +1,9 @@
+numpy>=1.26,<3
+faster-whisper==1.2.1
+onnxruntime>=1.23,<2
+onnx-asr==0.14.0
+shruti-onnx==0.2.0
+Pillow>=11
+sounddevice>=0.5.2
+pynput>=1.8
+pyobjc-framework-Cocoa>=12;sys_platform=="darwin"

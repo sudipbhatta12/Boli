@@ -1,0 +1,144 @@
+{
+  "detector": {
+    "config.json": {
+      "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/d90ca5fe260221311c53c58e660288d3deb8d356/config.json",
+      "size": 2249,
+      "sha256": null
+    },
+    "model.bin": {
+      "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/d90ca5fe260221311c53c58e660288d3deb8d356/model.bin",
+      "size": 75538270,
+      "sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1"
+    },
+    "tokenizer.json": {
+      "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/d90ca5fe260221311c53c58e660288d3deb8d356/tokenizer.json",
+      "size": 2203239,
+      "sha256": null
+    },
+    "vocabulary.txt": {
+      "url": "https://huggingface.co/Systran/faster-whisper-tiny/resolve/d90ca5fe260221311c53c58e660288d3deb8d356/vocabulary.txt",
+      "size": 459861,
+      "sha256": null
+    }
+  },
+  "indic": {
+    "config.json": {
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/config.json",
+      "size": 119,
+      "sha256": null
+    },
+    "model.int8.onnx": {
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/model.int8.onnx",
+      "size": 137677313,
+      "sha256": "d0ebb2298f49af137296169a9b2e7511e0aae62a780649a941ec7e10d2071513"
+    },
+    "vocab.txt": {
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/vocab.txt",
+      "size": 2811,
+      "sha256": null
+    }
+  },
+  "shruti": {
+    "ne/onnx-int8/decoder.onnx": {
+      "url": "https://huggingface.co/udgamlabs/Shruti-ONNX/resolve/a15d53d46583a36213432797e4f5318d9f552437/ne/onnx-int8/decoder.onnx",
+      "size": 32609475,
+      "sha256": "3b7a877b72ba951b1cad76ad0b18af67facb8ed7f09c00c5451ef39bea8eb2c5"
+    },
+    "ne/onnx-int8/encoder.onnx": {
+      "url": "https://huggingface.co/udgamlabs/Shruti-ONNX/resolve/a15d53d46583a36213432797e4f5318d9f552437/ne/onnx-int8/encoder.onnx",
+      "size": 19633861,
+      "sha256": "4d82d5743b0c88d2ecd3564cbfdd59c5fa50731d25f7fbbd5dd2b5e51316449e"
+    },
+    "ne/onnx-int8/frontend.onnx": {
+      "url": "https://huggingface.co/udgamlabs/Shruti-ONNX/resolve/a15d53d46583a36213432797e4f5318d9f552437/ne/onnx-int8/frontend.onnx",
+      "size": 911143,
+      "sha256": "0457d948c74b62e12b5d652d275269331092e13b22a2cdf64d2773c639a2b276"
+    },
+    "ne/onnx-int8/shruti.json": {
+      "url": "https://huggingface.co/udgamlabs/Shruti-ONNX/resolve/a15d53d46583a36213432797e4f5318d9f552437/ne/onnx-int8/shruti.json",
+      "size": 100265,
+      "sha256": null
+    }
+  },
+  "neptrans": {
+    "LICENSE": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/LICENSE",
+      "size": 11525,
+      "sha256": null
+    },
+    "NOTICE": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/NOTICE",
+      "size": 1343,
+      "sha256": null
+    },
+    "config.json": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/config.json",
+      "size": 2634,
+      "sha256": null
+    },
+    "model.bin": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/model.bin",
+      "size": 1551326177,
+      "sha256": "638febf26cc2a7cc6330eb2b56cd84f820928cdda091049e41086f2a80d0fc43"
+    },
+    "preprocessor_config.json": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/preprocessor_config.json",
+      "size": 372,
+      "sha256": null
+    },
+    "tokenizer.json": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/tokenizer.json",
+      "size": 3930645,
+      "sha256": null
+    },
+    "vocab.json": {
+      "url": "https://huggingface.co/DontHash/neptrans-v4-ct2/resolve/4812c55dec961a5eecc40edce55ec7e848644503/vocab.json",
+      "size": 835528,
+      "sha256": null
+    }
+  },
+  "indic-gpu": {
+    "config.json": {
+      "size": 119,
+      "sha256": "4bfb1d53736f8b675b784d6ece61f5b8e7ae73ca2c0ed4c232e9135ac44ab909",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/config.json"
+    },
+    "model.onnx": {
+      "size": 685514,
+      "sha256": "3ed6bfab7afc58a7b6924c6f45c060c75e7d45172dd624e51c38482f882514cc",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/model.onnx"
+    },
+    "model.onnx_data": {
+      "size": 481381380,
+      "sha256": "bdf5ff1f8b8dab3a162e8f7bf571fe57e8ebc5c86f796e91f3fbf405a84b5b32",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/model.onnx_data"
+    },
+    "vocab.txt": {
+      "size": 2811,
+      "sha256": "97d1001258ae296946245cc69fc75780273db0b663fc55ccd9a36047ee134ec0",
+      "url": "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ne-onnx/resolve/5b29dcf7cf27dfc6dbd2e5d2f72583cb9001ddb6/vocab.txt"
+    }
+  },
+  "english-gpu": {
+    "config.json": {
+      "size": 2657,
+      "sha256": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc32661d5fae",
+      "url": "https://huggingface.co/Systran/faster-whisper-small.en/resolve/d1d751a5f8271d482d14ca55d9e2deeebbae577f/config.json"
+    },
+    "model.bin": {
+      "size": 483545366,
+      "sha256": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a",
+      "url": "https://huggingface.co/Systran/faster-whisper-small.en/resolve/d1d751a5f8271d482d14ca55d9e2deeebbae577f/model.bin"
+    },
+    "tokenizer.json": {
+      "size": 2128466,
+      "sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+      "url": "https://huggingface.co/Systran/faster-whisper-small.en/resolve/d1d751a5f8271d482d14ca55d9e2deeebbae577f/tokenizer.json"
+    },
+    "vocabulary.txt": {
+      "size": 422309,
+      "sha256": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+      "url": "https://huggingface.co/Systran/faster-whisper-small.en/resolve/d1d751a5f8271d482d14ca55d9e2deeebbae577f/vocabulary.txt"
+    }
+  }
+}

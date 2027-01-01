@@ -1,0 +1,121 @@
+#app {background:#212122;color:#f5f3ef;}
+#app label,#app entry,#app textview text {font:14px "Ubuntu Sans","Noto Sans Devanagari",sans-serif;color:#f5f3ef;}
+#app #rail {padding:20px 12px 10px;}
+#brandbox {padding:5px 9px 22px;}
+#app #brand {font-size:23px;font-weight:700;letter-spacing:-.7px;}
+#main {margin:10px 10px 0 0;padding:24px 30px 18px;border:1px solid #343436;border-radius:19px;background:#19191a;}
+#head {padding-bottom:22px;}
+#app #title {font-size:24px;font-weight:600;letter-spacing:-.8px;}
+#app #link {font-weight:500;}
+#app #muted,#app #day,#app #notice,#app #time {color:#aba9aa;font-size:13px;}
+#app #time {font-weight:600;color:#f5f3ef;}
+#app #day {padding-top:12px;}
+
+#app #notice {margin:4px 16px 5px 209px;font-size:12px;}
+#app #bold {font-weight:600;font-size:15px;}
+#app #body {font-size:15px;}
+#app #eyebrow {font-size:11px;letter-spacing:1.2px;font-weight:700;color:#aba9aa;}
+#app #caption {padding-top:6px;}
+#app #count,#app #headline {font:29px "Liberation Serif";letter-spacing:-.7px;}
+#app #headline {color:white;}
+#app #hint {color:#fff1e5;}
+#banner {background:#56374b url("file://BANNER") center center no-repeat;background-size:100% 100%;border-radius:14px;padding:24px;}
+#sub {padding:25px 0 9px;}
+#app button {background:#343436;box-shadow:none;text-shadow:none;border:0;border-radius:8px;padding:7px 12px;min-height:20px;min-width:0;color:#f5f3ef;outline-offset:-2px;}
+#app button label {font-size:13px;font-weight:500;}
+#app button:hover {background:#2c2c2e;}
+#app #primary {background:#f5f3ef;color:#19191a;padding:8px 16px;}
+#app #primary label {color:#19191a;}
+#app #primary:hover {background:#ffb47f;}
+#app #primary:hover label {color:#231616;}
+#app #nav,#app #current {background:transparent;padding:10px 11px;}
+#app #nav label,#app #current label {font-size:14px;}
+#app #nav:hover,#app #current {background:#343436;}
+#app #current {color:#ffa98c;}
+#app #icon,#app #bare {background:transparent;color:#aba9aa;min-height:18px;padding:5px;}
+#app #bare label {color:#aba9aa;}
+#app #icon:hover,#app #bare:hover {background:#343436;color:#f5f3ef;}
+#app #warn {background:transparent;border:1px solid #343436;}
+#app #warn label {color:#ed9d99;}
+#app #warn:hover {background:#343436;}
+#card,#paper {padding:18px;background:#212122;border:1px solid #343436;border-radius:15px;}
+#cut {border-top:1px solid #343436;padding-top:10px;margin-top:5px;}
+#item {border-top:1px solid #343436;padding:12px 0 15px;}
+#line {padding:9px 0;}
+#notes {padding:10px 0;}
+#app entry {background:#212122;border:1px solid #343436;padding:6px 12px;box-shadow:none;border-radius:8px;caret-color:#f5f3ef;}
+#app entry:focus {border-color:#ffa98c;}
+#app entry#noteTitle {font-size:20px;font-weight:700;border:none;padding:5px;}
+#app textview,#app textview text {background:#212122;font-size:16px;caret-color:#f5f3ef;}
+#app textview {padding:6px;}
+#app progressbar trough,#app progressbar progress {background:#343436;min-height:7px;border:none;border-radius:8px;}
+#app progressbar progress {background:#ffa98c;}
+#app selection {background:#ffa98c;color:#19191a;}
+#app scrolledwindow,#app viewport {background:transparent;border:0;}
+#bubble {background:transparent;}
+#app #prefs {background:#212122;border:1px solid #343436;border-radius:15px;padding:0 19px;}
+#app #setting {padding:12px 0;border-bottom:1px solid #343436;}
+#app #setting:last-child {border-bottom:0;}
+#app #tab {background:transparent;}
+#app #tab label {color:#aba9aa;}
+#app #tab:hover,#app #tabon {background:#343436;}
+#app #tabs {border-bottom:1px solid #343436;padding-bottom:12px;}
+#app #recoveryheader {padding-bottom:14px;}
+#app combobox button {min-width:185px;padding:7px 12px;background:#343436;}
+#app combobox cellview,#app combobox arrow {color:#f5f3ef;}
+#app switch {min-height:21px;min-width:39px;background:#58585b;border:0;border-radius:24px;box-shadow:none;}
+#app switch:checked {background:#dd5c65;}
+#app switch slider {min-width:17px;min-height:17px;background:white;margin:2px;border:0;border-radius:15px;}
+#app switch image {color:transparent;}
+#app #nav,#app #current {transition:background-color 145ms ease;}
+#app #peach,#app #live {color:#ffc088;}
+#app #iris {color:#9987f9;}
+#app #pink {color:#f75a83;}
+#app #live {font-weight:700;}
+#app #day {padding:14px 9px 8px;font-weight:600;}
+#app #current label#link {color:#ffc088;font-weight:600;}
+#app button {transition:background-color 140ms ease, color 120ms ease, box-shadow 150ms ease;border-radius:10px; }
+#app #primary {background-image:linear-gradient(to bottom,#ffd4b0,#ffa478);box-shadow:inset 0 1px rgba(255,255,255,.28),0 2px 5px rgba(0,0,0,.11);}
+#app #primary label {color:#301a14;font-weight:700;}
+#app #primary:hover {background-image:linear-gradient(to bottom,#ffe3c9,#ffb28b);}
+#app #primary:active {background:#f49873;box-shadow:none;}
+#app #primary:disabled {opacity:.75;}
+#app #nav,#app #current {padding:11px 12px;}
+#app #tabon label,#app #bare:hover label {color:#ffc088;}
+#app #tabs {padding-bottom:11px;}
+#app #setting {padding:10px 1px;}
+#app #paper {padding:20px 24px;}
+#app #paper textview text {font-size:16px;}
+#app #notes #nav #muted,#app #notes #current #muted {font-size:12px;}
+#app #notes #nav label,#app #notes #current label {font-weight:600;}
+#app #noteTitle {letter-spacing:-.4px;}
+#app #icon:checked {background:#343436;}
+#app #card #count {font:600 26px "Ubuntu Sans";letter-spacing:-.7px;}
+#app #caption {color:#aba9aa;font-size:13px;}
+
+#app #hand {font: 19px "Kalam","Noto Sans Devanagari";color:#ffc088;}
+#app #title {font-weight:700;font-size:26px;}
+#app #section {font-size:17px;font-weight:600;letter-spacing:-.25px;}
+#app #time {font-size:12px;padding:6px 8px;border-radius:8px;background:#212122;}
+#app #keycap {font:600 21px "Ubuntu Sans";padding:1px 12px;border-radius:8px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.5);color:white;}
+#app #headline {font-size:29px;letter-spacing:-.45px;}
+#app #hint {font-size:14px;color:#fffaff;text-shadow:0 1px 4px rgba(0,0,0,.5);}
+#app #saved {font-size:13px;font-weight:600;color:#93d5ae;}
+#banner {background-size:cover;padding:29px 25px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+#app #head {padding-bottom:15px;}
+#app #sub {padding:21px 0 12px;}
+#app #item {padding:15px 0;}
+#app #primary:hover {background-image:linear-gradient(to bottom,#ffd4b0,#ffd4b0);}
+#app #primary:active {background:#ffa478;}
+#app #primary:hover label {color:#301a14;}
+#app #rail {padding:22px 13px 10px;}
+#app #nav,#app #current {padding:11px 13px;}
+#app #card,#app #paper,#app #prefs {box-shadow:0 3px 10px rgba(0,0,0,.065),inset 0 1px rgba(255,255,255,.025);}
+#app #cut #bare label {color:#ffc088;font-weight:600;}
+#app #right combobox button {padding:6px 10px;min-width:164px;}
+#app #body {font-size:15px;}
+
+#app #brandbox {padding:3px 10px 19px;}
+#app #current {background:#2c2c2e;}
+#app #hand {font: 20px "Kalam","Noto Sans Devanagari";}
+#app #title {font-weight:600;}
