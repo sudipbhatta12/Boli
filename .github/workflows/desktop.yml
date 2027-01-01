@@ -39,9 +39,16 @@ jobs:
           python -m zipfile -e dist/*.zip unpacked
           cd unpacked/Boli-*
           python tests.py
+      - run: python -m pip install "pyinstaller>=6.17,<7"
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a python freeze.py
+      - if: runner.os != 'Linux'
+        run: python freeze.py
       - uses: actions/upload-artifact@v4
         with:
           name: boli-${{ runner.os }}-${{ runner.arch }}-py312
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
           compression-level: 0
           if-no-files-found: error
