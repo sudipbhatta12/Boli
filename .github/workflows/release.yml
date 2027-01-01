@@ -1,0 +1,60 @@
+name: Publish checked packages
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Desktop builds run with the tested packages
+        type: string
+        required: true
+      version:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-packages
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      RUN: ${{ inputs.run_id }}
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify build provenance
+        run: |
+          set -eu
+          [[ "$RUN" =~ ^[0-9]+$ && "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          build=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq 'select(.head_branch=="main" and .path==".github/workflows/desktop.yml" and (.event=="push" or .event=="workflow_dispatch")) | .head_sha')
+          test -n "$build"
+          git merge-base --is-ancestor "$build" HEAD
+          git diff --exit-code "$build" HEAD -- '*.py' native assets requirements.txt models.json install-linux.sh
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          pattern: boli-*-py312
+          merge-multiple: true
+          path: packages
+      - name: Validate archives and publish
+        run: |
+          set -eu
+          cd packages
+          test -s Boli-Windows-x86_64-app.zip
+          test -s Boli-Linux-x86_64-app.tar.gz
+          for file in *.zip; do unzip -tq "$file"; done
+          for file in *.tar.gz; do tar -tzf "$file" >/dev/null; done
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            test "$(git rev-parse "$VERSION^{commit}")" = "$GITHUB_SHA"
+            gh release upload "$VERSION" *.zip *.tar.gz SHA256SUMS.txt --clobber
+          else
+            gh release create "$VERSION" *.zip *.tar.gz SHA256SUMS.txt --target "$GITHUB_SHA" --title "बोली · Boli $VERSION" --notes-file ../docs/release-notes.md
+          fi
