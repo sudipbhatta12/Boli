@@ -22,6 +22,8 @@ extern "C" {
     pub fn gtk_image_new_from_icon_name(n: S, k: i32) -> W;
     pub fn gtk_button_new() -> W;
     pub fn gtk_label_set_ellipsize(w: W, t: i32);
+    pub fn gtk_widget_set_can_focus(w: W, yes: i32);
+    pub fn gtk_text_view_set_editable(w: W, yes: i32);
     pub fn gtk_widget_grab_focus(w: W);
     pub fn gtk_file_chooser_native_new(title: S, parent: W, action: i32, accept: S, cancel: S)
         -> W;
@@ -107,6 +109,8 @@ extern "C" {
     pub fn gdk_display_get_monitor_at_point(d: W, x: i32, y: i32) -> W;
     pub fn gdk_monitor_get_workarea(m: W, r: *mut i32);
     pub fn gdk_atom_intern_static_string(s: S) -> W;
+    pub fn gdk_event_get_coords(e: W, x: *mut f64, y: *mut f64) -> i32;
+    pub fn gdk_event_get_button(e: W, b: *mut u32) -> i32;
     pub fn gdk_event_get_keyval(e: W, x: *mut u32) -> i32;
     pub fn gdk_window_input_shape_combine_region(w: W, r: W, x: i32, y: i32);
     #[cfg(test)]
@@ -129,6 +133,13 @@ extern "C" {
 }
 #[link(name = "libglib-2.0.so.0", kind = "dylib", modifiers = "+verbatim")]
 extern "C" {
+    pub fn g_unix_fd_add(
+        fd: i32,
+        condition: u32,
+        f: unsafe extern "C" fn(i32, u32, W) -> i32,
+        data: W,
+    ) -> u32;
+    pub fn g_source_remove(id: u32) -> i32;
     pub fn g_timeout_add(ms: u32, f: unsafe extern "C" fn(W) -> i32, data: W) -> u32;
     pub fn g_unix_signal_add(sig: i32, f: unsafe extern "C" fn(W) -> i32, data: W) -> u32;
     pub fn g_set_prgname(s: S);

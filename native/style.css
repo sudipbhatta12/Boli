@@ -119,3 +119,20 @@
 #app #current {background:#2c2c2e;}
 #app #hand {font: 20px "Kalam","Noto Sans Devanagari";}
 #app #title {font-weight:600;}
+#app #prefs {padding:16px 20px;}
+#app #group {padding:2px 0 13px;color:#ffc088;}
+#app #setting {padding:14px 0;}
+#app #setting:last-child {padding-bottom:4px;}
+#app #segments {background:#212122;border:1px solid #343436;border-radius:13px;padding:4px;}
+#app #prefs #segments {background:#19191a;}
+#app #segments button {padding:7px 16px;border-radius:9px;}
+#app #segments #tabon {box-shadow:inset 0 1px rgba(255,255,255,.06),0 1px 4px rgba(0,0,0,.12);}
+#app #segments #tabon label {font-weight:600;color:#f5f3ef;}
+#app #scene {background:#19191a url("file://BANNER") right center no-repeat;background-size:cover;border-radius:15px;padding:31px 20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);}
+#app #scene label {text-shadow:0 1px 5px rgba(0,0,0,.85);}
+#app #scene #hint {font-size:13px;}
+#app #legend,#app #legendOn {padding:3px 6px;border-radius:7px;}
+#app #legend {background:transparent;}
+#app #legend:hover,#app #legendOn {background:#343436;}
+#app #legendOn #muted {color:#f5f3ef;}
+#app #legend:disabled {opacity:.5;}

@@ -49,7 +49,7 @@ unsafe fn pref(v: W, key: &str, desc: &str) -> W {
     let left = column(r, 4, true, "");
     label(left, key, "bold", false);
     if !desc.is_empty() {
-        wrap(left, desc, "muted", 44);
+        wrap(left, desc, "muted", 29);
     }
     r
 }
@@ -151,6 +151,21 @@ pub const NOTE_COPY: usize = 36;
 pub const NOTE_DEL: usize = 37;
 pub const ATTACH: usize = 38;
 pub const CONFIRM_LIMIT: usize = 58;
+pub const POINT: usize = 1 << 48;
+pub const FILTER: usize = 85;
+pub const BACK: usize = 89;
+pub const UPDATES: usize = 90;
+const SCRIPTS: [&str; 3] = ["Devanagari", "Latin", "Mixed"];
+fn script(e: &Entry) -> Option<usize> {
+    let ne = e.text.chars().any(|c| ('\u{900}'..='\u{97f}').contains(&c));
+    let en = e.text.chars().any(|c| c.is_ascii_alphabetic());
+    match (ne, en) {
+        (true, true) => Some(2),
+        (true, false) => Some(0),
+        (false, true) => Some(1),
+        _ => None,
+    }
+}
 pub const METRIC: usize = 82;
 pub const FULL: usize = 900;
 pub const SOUND: usize = 39;
@@ -276,6 +291,8 @@ pub struct Panel {
     pub import_title: Option<String>,
     pub attach: u64,
     pub metric: usize,
+    pub detail: Option<u64>,
+    pub filter: Option<usize>,
     last_page: usize,
     pub timer: W,
     pub last_sec: u64,
@@ -330,7 +347,7 @@ impl Panel {
             root: root.into(),
             page: OPEN,
             tab: GENERAL,
-            warm: !root.join("low-memory").exists(),
+            warm: root.join("keep-ready").is_file(),
             clip: !root.join("no-copy").exists(),
             bindings: Bindings::load(root),
             structured: !root.join("verbatim").exists(),
@@ -442,6 +459,9 @@ impl Panel {
         }
         true
     }
+    pub fn needs_save(&self) -> bool {
+        self.dirty.is_some()
+    }
     pub unsafe fn autosave(&mut self) {
         if self.dirty.is_some_and(|x| x.elapsed().as_millis() >= 550) {
             self.save();
@@ -474,6 +494,7 @@ impl Panel {
             GENERAL | SHORTCUTS | STORAGE | RECOVERY => {
                 self.pending_limit = None;
                 self.tab = a;
+                self.detail = None;
                 self.offset = 0;
                 self.message("");
             }
@@ -481,6 +502,7 @@ impl Panel {
                 self.offset = 0;
                 self.pending_limit = None;
                 self.page = a;
+                self.detail = None;
                 self.message("")
             }
             FORMAT => {
@@ -595,7 +617,16 @@ impl Panel {
         self.last_page = next;
         let main = name(gtk_box_new(1, 0), "main");
         self.body = main;
-        let heading = if self.page == OPEN {
+        let recording = self
+            .detail
+            .and_then(|id| h.rows.iter().find(|e| e.id == id))
+            .filter(|_| matches!(self.page, OPEN | INSIGHTS));
+        if recording.is_none() {
+            self.detail = None;
+        }
+        let heading = if recording.is_some() {
+            "Recording"
+        } else if self.page == OPEN {
             "Welcome back"
         } else {
             pages.iter().find(|x| x.2 == self.page).unwrap().0
@@ -603,7 +634,7 @@ impl Panel {
         let head = name(row(main, 10), "head");
         let title = column(head, 1, true, "");
         label(title, heading, "title", false);
-        if self.page == OPEN {
+        if self.page == OPEN && recording.is_none() {
             label(
                 title,
                 ["नमस्ते", "शुभ प्रभात", "नमस्ते", "शुभ साँझ"][self.scene],
@@ -611,7 +642,36 @@ impl Panel {
                 false,
             );
         }
-        if mode == 0 {
+        if self.page == PANEL {
+            let tabs = name(row(if mode == 0 { head } else { main }, 3), "segments");
+            let failures = h.rows.iter().filter(|e| e.failed()).count();
+            let recovery = if failures > 0 {
+                format!("Recovery  ·  {failures}")
+            } else {
+                "Recovery".into()
+            };
+            for (s, a) in [
+                ("General", GENERAL),
+                ("Shortcuts", SHORTCUTS),
+                ("History", STORAGE),
+                (&recovery[..], RECOVERY),
+            ] {
+                button(tabs, s, if self.tab == a { "tabon" } else { "tab" }, a);
+            }
+        }
+        if recording.is_some() {
+            button(
+                head,
+                if self.page == OPEN {
+                    "←  Home"
+                } else {
+                    "←  Insights"
+                },
+                "normal",
+                BACK,
+            );
+        }
+        if mode == 0 && recording.is_none() {
             if self.page == NOTES {
                 button(head, "＋  New note", "normal", NEW);
             }
@@ -621,13 +681,13 @@ impl Panel {
             if self.page == MEETINGS {
                 button(head, "Import meeting", "primary", IMPORT);
             }
-        } else {
+        } else if mode != 0 {
             if mode <= 2 {
                 self.timer = label(head, "00:00", "live", false);
             }
             button(head, "Cancel", "bare", CANCEL);
         }
-        if mode != 0 || matches!(self.page, OPEN | NOTES) {
+        if mode != 0 || (recording.is_none() && matches!(self.page, OPEN | NOTES)) {
             let record = button(
                 head,
                 match mode {
@@ -647,11 +707,61 @@ impl Panel {
         }
         let l = description(lang);
         let area = pack(main, gtk_box_new(0, 22), true);
-        match self.page {
-            NOTES | MEETINGS => self.notetaker(area, h),
-            INSIGHTS => self.insights(area, h),
-            PANEL => self.settings(area, h, lang, paste, login, playing),
-            _ => self.home(area, h, l, playing),
+        if let Some(e) = recording {
+            let card = column(area, 18, true, "paper");
+            let r = row(card, 10);
+            let meta = column(r, 5, true, "");
+            label(
+                meta,
+                &stamp(e.id, "%a, %b %-e   ·   %H:%M:%S"),
+                "section",
+                false,
+            );
+            label(
+                meta,
+                &format!(
+                    "{}   ·   {} words   ·   {}",
+                    e.status,
+                    e.words(),
+                    fmt_time(e.seconds())
+                ),
+                "muted",
+                false,
+            );
+            button(
+                r,
+                if playing == e.id { "Stop" } else { "Play" },
+                "normal",
+                PLAY,
+            );
+            if !e.text.is_empty() {
+                button(r, "Copy", "normal", COPY);
+            }
+            button(r, "Retry", "primary", RETRY);
+            let sc = pack(card, gtk_scrolled_window_new(NIL, NIL), true);
+            gtk_scrolled_window_set_policy(sc, 2, 1);
+            let view = gtk_text_view_new();
+            gtk_text_view_set_editable(view, 0);
+            gtk_text_view_set_wrap_mode(view, 3);
+            gtk_text_view_set_pixels_below_lines(view, 6);
+            gtk_container_add(sc, view);
+            gtk_text_buffer_set_text(
+                gtk_text_view_get_buffer(view),
+                c(if e.text.is_empty() {
+                    "Audio saved. Retry to create a transcript."
+                } else {
+                    &e.text
+                })
+                .as_ptr(),
+                -1,
+            );
+        } else {
+            match self.page {
+                NOTES | MEETINGS => self.notetaker(area, h),
+                INSIGHTS => self.insights(area, h),
+                PANEL => self.settings(area, h, lang, paste, login, playing),
+                _ => self.home(area, h, l, playing),
+            }
         }
         gtk_container_add(self.stack, main);
         gtk_widget_show_all(main);
@@ -792,24 +902,8 @@ impl Panel {
         let (words, secs, rate) = stats(h);
         let card = column(right, 10, false, "card");
         label(card, "At a glance", "section", false);
-        if h.rows.len() > 1 {
-            let mini = pack(
-                card,
-                crate::graph::chart(
-                    h.rows
-                        .iter()
-                        .take(10)
-                        .rev()
-                        .map(|e| e.words() as f64)
-                        .collect(),
-                    0,
-                    self.light,
-                    self.scene,
-                    48,
-                ),
-                false,
-            );
-            gtk_widget_set_tooltip_text(mini, c"Words per recording, oldest to newest".as_ptr());
+        if !h.rows.is_empty() {
+            self.activity(card, h, true);
         }
         stat(card, &words.to_string(), "words");
         stat(card, &fmt_time(secs), "audio");
@@ -972,6 +1066,50 @@ impl Panel {
         connect(self.title, "changed", clicked as W, DIRTY);
         connect(self.editor, "changed", clicked as W, DIRTY);
     }
+    unsafe fn activity(&self, card: W, h: &History, mini: bool) {
+        let mut points: Vec<_> = h
+            .rows
+            .iter()
+            .filter(|e| mini || self.filter.is_none() || script(e) == self.filter)
+            .take(10)
+            .map(|e| {
+                let words = e.words();
+                let secs = e.seconds();
+                let rate = words as f64 * 60. / secs.max(1) as f64;
+                let value = match if mini { 0 } else { self.metric } {
+                    1 => secs as f64,
+                    2 => rate,
+                    _ => words as f64,
+                };
+                let time = stamp(e.id, "%b %-e  %H:%M");
+                let caption = if mini {
+                    format!("{time}   ·   {words} words")
+                } else {
+                    format!(
+                        "{time}    ·    {words} words    ·    {}    ·    {rate:.0} wpm",
+                        fmt_time(secs)
+                    )
+                };
+                crate::graph::Point(value, caption, POINT + e.id as usize)
+            })
+            .collect();
+        points.reverse();
+        let hint = if points.is_empty() {
+            "No recordings yet".into()
+        } else if mini {
+            format!("Words  ·  Last {}", points.len())
+        } else {
+            format!(
+                "Last {}   ·   Select a point to open a recording",
+                points.len()
+            )
+        };
+        pack(
+            card,
+            crate::graph::chart(points, u8::from(!mini), self.light, self.scene, None, hint),
+            false,
+        );
+    }
     unsafe fn insights(&self, area: W, h: &History) {
         let layout = column(area, 0, true, "");
         let v = column(scroll(layout), 18, false, "");
@@ -1000,58 +1138,50 @@ impl Panel {
                 METRIC + i,
             );
         }
-        let values = h
-            .rows
+        if let Some(i) = self.filter {
+            button(top, &format!("{}  ×", SCRIPTS[i]), "normal", FILTER + i);
+        }
+        self.activity(chart, h, false);
+        let side = column(body, 6, false, "card");
+        gtk_widget_set_size_request(side, 213, -1);
+        label(side, "Transcript scripts", "bold", false);
+        let mut counts = [0usize; 3];
+        for i in h.rows.iter().filter_map(script) {
+            counts[i] += 1;
+        }
+        let points = SCRIPTS
             .iter()
-            .take(10)
-            .rev()
-            .map(|e| match self.metric {
-                1 => e.seconds() as f64,
-                2 => e.words() as f64 * 60. / e.seconds().max(1) as f64,
-                _ => e.words() as f64,
-            })
+            .enumerate()
+            .map(|(i, n)| crate::graph::Point(counts[i] as f64, n.to_string(), FILTER + i))
             .collect();
         pack(
-            chart,
-            crate::graph::chart(values, 1, self.light, self.scene, 175),
-            false,
-        );
-        let row1 = row(chart, 8);
-        let recent = &h.rows[..h.rows.len().min(10)];
-        if let Some(old) = recent.last() {
-            label(row1, &stamp(old.id, "%b %-e  %H:%M"), "muted", true);
-            label(row1, &format!("Last {}", recent.len()), "muted", true);
-            label(row1, &stamp(recent[0].id, "%b %-e  %H:%M"), "muted", false);
-        } else {
-            label(row1, "Record to see your activity.", "muted", false);
-        }
-        let side = column(body, 10, false, "card");
-        gtk_widget_set_size_request(side, 195, -1);
-        label(side, "Transcript scripts", "bold", false);
-        let mut counts = vec![0.; 3];
-        for e in &h.rows {
-            let ne = e.text.chars().any(|c| ('\u{900}'..='\u{97f}').contains(&c));
-            let en = e.text.chars().any(|c| c.is_ascii_alphabetic());
-            if ne || en {
-                counts[if ne && en {
-                    2
-                } else if ne {
-                    0
-                } else {
-                    1
-                }] += 1.;
-            }
-        }
-        pack(
             side,
-            crate::graph::chart(counts.clone(), 2, self.light, self.scene, 138),
+            crate::graph::chart(
+                points,
+                2,
+                self.light,
+                self.scene,
+                self.filter,
+                String::new(),
+            ),
             false,
         );
-        for (i, n) in ["Devanagari", "Latin", "Mixed"].iter().enumerate() {
-            let r = row(side, 8);
+        for (i, n) in SCRIPTS.iter().enumerate() {
+            let btn = name(
+                pack(side, gtk_button_new(), false),
+                if self.filter == Some(i) {
+                    "legendOn"
+                } else {
+                    "legend"
+                },
+            );
+            let r = gtk_box_new(0, 8);
+            gtk_container_add(btn, r);
             label(r, "●", ["peach", "iris", "pink"][i], false);
             label(r, n, "muted", true);
             label(r, &counts[i].to_string(), "bold", false);
+            connect(btn, "clicked", clicked as W, FILTER + i);
+            gtk_widget_set_sensitive(btn, (counts[i] > 0 || self.filter == Some(i)) as i32);
         }
         let r = name(row(v, 22), "card");
         let left = column(r, 6, true, "");
@@ -1068,7 +1198,7 @@ impl Panel {
         );
         label(
             left,
-            "Totals reflect saved history. Activity runs from oldest to newest.",
+            "Select a script to filter activity. Totals include all saved recordings.",
             "muted",
             false,
         );
@@ -1102,29 +1232,29 @@ impl Panel {
         login: bool,
         playing: u64,
     ) {
-        let layout = column(area, 19, true, "");
-        let tabs = name(row(layout, 5), "tabs");
-        let failures = h.rows.iter().filter(|e| e.failed()).count();
-        for (s, a) in [
-            ("General", GENERAL),
-            ("Shortcuts", SHORTCUTS),
-            ("History", STORAGE),
-            ("Failed recordings", RECOVERY),
-        ] {
-            button(tabs, s, if self.tab == a { "tabon" } else { "tab" }, a);
-        }
-        if failures > 0 {
-            label(tabs, &failures.to_string(), "muted", false);
-        }
+        let layout = column(area, 0, true, "");
         let list = scroll(layout);
+        let failures = h.rows.iter().filter(|e| e.failed()).count();
+        let group = |parent: W, heading: &str, symbol: &str| {
+            let card = column(parent, 0, false, "prefs");
+            let hdr = name(row(card, 9), "group");
+            pack(
+                hdr,
+                gtk_image_new_from_icon_name(c(symbol).as_ptr(), 1),
+                false,
+            );
+            label(hdr, heading, "section", true);
+            card
+        };
         if self.tab == RECOVERY {
-            let head = name(row(list, 8), "recoveryheader");
-            label(head, "Failed & cancelled", "bold", true);
+            let list = column(list, 0, false, "prefs");
+            let head = name(row(list, 8), "group");
+            label(head, "Failed & cancelled", "section", true);
             if failures > PAGE_SIZE {
                 self.pager(head, failures)
             }
             if failures == 0 {
-                label(list, "No recordings need recovery.", "muted", false);
+                pref(list, "You’re all caught up", "No recordings need recovery.");
             }
             for (i, e) in h
                 .rows
@@ -1147,24 +1277,49 @@ impl Panel {
                     act,
                 );
                 button(r, "नेपाली", "normal", act + 1);
+                button(r, "English", "normal", act + 3);
                 button(r, "Retry", "primary", act + 2);
             }
             return;
         }
-        let card = column(list, 0, false, "prefs");
+        let cols = row(list, 18);
+        let left = column(cols, 18, true, "");
+        let right = column(cols, 18, false, "");
+        gtk_widget_set_size_request(right, 320, -1);
+        let preview = |title: &str, small: &str| {
+            let art = column(right, 6, false, "scene");
+            label(art, title, "headline", false);
+            label(art, small, "hint", false);
+        };
         match self.tab {
             SHORTCUTS => {
+                let card = group(left, "Shortcuts", "input-keyboard-symbolic");
+                let langs = group(
+                    left,
+                    "Language shortcuts",
+                    "preferences-desktop-locale-symbolic",
+                );
+                let key = self.bindings.hint();
+                preview(&format!("Hold {key}"), "Release to transcribe");
+                let tips = group(right, "Hands-free", "audio-input-microphone-symbolic");
+                pref(
+                    tips,
+                    &format!("Double-tap {key}"),
+                    "Start recording without holding the key.",
+                );
+                pref(tips, &format!("Tap {key} once"), "Finish and transcribe.");
+                pref(tips, "Press Esc twice", "Cancel and keep the audio.");
                 let names: Vec<_> = TRIGGERS.iter().map(|x| x.0).collect();
                 for (slot, (s, detail)) in [
-                    ("Dictation", "Hold to speak. Double-tap for hands-free."),
-                    ("Second shortcut", "Uses the selected speech language."),
+                    ("Dictation", "Hold to speak or double-tap."),
+                    ("Second shortcut", "Uses your speech language."),
                     ("नेपाली", "Always transcribe in Nepali."),
                     ("English", "Always transcribe in English."),
                 ]
                 .iter()
                 .enumerate()
                 {
-                    let line = pref(card, s, detail);
+                    let line = pref(if slot < 2 { card } else { langs }, s, detail);
                     let skip = usize::from(slot == 0);
                     combo(
                         line,
@@ -1173,14 +1328,15 @@ impl Panel {
                         KEY + slot * 16 + skip,
                     );
                 }
-                label(
-                    list,
-                    "Press Esc twice to cancel. Audio stays in History.",
-                    "muted",
-                    false,
-                );
             }
             STORAGE => {
+                let card = group(left, "Recording history", "document-open-recent-symbolic");
+                let bytes = h.rows.iter().map(|e| e.bytes).sum::<u64>();
+                preview(
+                    &format!("{:.1} MB", bytes as f64 / 1e6),
+                    &format!("{} saved recordings", h.rows.len()),
+                );
+                let folders = group(right, "Local files", "folder-symbolic");
                 let lim = h.limit();
                 let line = pref(
                     card,
@@ -1208,14 +1364,14 @@ impl Panel {
                     button(r, "Cancel", "normal", RESTORE_LIMIT);
                     button(r, "Confirm", "warn", CONFIRM_LIMIT);
                 }
-                let r = pref(card, "Audio and transcripts", "");
+                let r = pref(folders, "Recordings", "");
                 button(r, "Open folder  ↗", "normal", FOLDER);
-                let r = pref(card, "Notes", "Saved independently of recording history.");
+                let r = pref(folders, "Notes", "");
                 button(r, "Open notes  ↗", "normal", NOTE_FOLDER);
                 let r = pref(
                     card,
                     "Clear history",
-                    "Permanently removes audio and transcripts.",
+                    "Deletes audio and transcripts. Saved notes are kept.",
                 );
                 button(
                     r,
@@ -1229,14 +1385,15 @@ impl Panel {
                 );
             }
             _ => {
+                let card = group(left, "Speech", "audio-input-microphone-symbolic");
                 let detail = match lang {
                     b'I' => "IndicConformer · Nepali in Devanagari",
                     b'N' => "NepTrans · Mixed Nepali and English",
                     b'S' => "Shruti · Compact Nepali recognition",
                     b'E' => "English speech in Latin script",
-                    _ => "Detect Nepali and English automatically.",
+                    _ => "Detect English and Nepali.",
                 };
-                let r = pref(card, "Speech language", detail);
+                let r = pref(card, "Language", detail);
                 combo(
                     r,
                     &LANGUAGES.iter().map(|x| x.0).collect::<Vec<_>>(),
@@ -1249,44 +1406,74 @@ impl Panel {
                     "normal",
                     SOUND,
                 );
+                let writing = group(left, "Writing", "document-edit-symbolic");
                 toggle(
                     pref(
-                        card,
+                        writing,
                         "Auto-format text",
-                        "Punctuation, lists and paragraphs",
+                        "Add punctuation, lists and paragraphs.",
                     ),
                     self.structured,
                     FORMAT,
                 );
                 toggle(
-                    pref(
-                        card,
-                        "Copy to clipboard",
-                        "Turning this off also disables automatic paste.",
-                    ),
+                    pref(writing, "Copy to clipboard", "Keep a copy after dictation."),
                     self.clip,
                     CLIP,
                 );
                 toggle(
                     pref(
-                        card,
+                        writing,
                         "Paste into active app",
-                        "Uses the clipboard after shortcut dictation.",
+                        if self.clip {
+                            "Insert text at the cursor."
+                        } else {
+                            "Turn on clipboard copying to paste."
+                        },
                     ),
                     paste,
                     PASTE,
                 );
+                preview(
+                    ["Moonlight", "Sunrise", "Daylight", "Sunset"][self.scene],
+                    "Follows local time",
+                );
+                let appearance = group(
+                    right,
+                    "Appearance",
+                    "preferences-desktop-wallpaper-symbolic",
+                );
+                let themes = name(row(appearance, 4), "segments");
+                gtk_box_set_homogeneous(themes, 1);
+                for (name, chosen) in [("Light", self.light), ("Dark", !self.light)] {
+                    button(
+                        themes,
+                        name,
+                        if chosen { "tabon" } else { "tab" },
+                        if chosen { 0 } else { THEME },
+                    );
+                }
+                let sys = group(right, "System", "computer-symbolic");
+                toggle(pref(sys, "Launch at login", ""), login, LOGIN);
                 toggle(
                     pref(
-                        card,
+                        sys,
                         "Keep models ready",
-                        "Faster dictation. Uses more memory while idle.",
+                        if self.warm {
+                            "Faster start, higher idle memory."
+                        } else {
+                            "Free memory after 30 seconds."
+                        },
                     ),
                     self.warm,
                     WARM,
                 );
-                toggle(pref(card, "Launch at login", ""), login, LOGIN);
-                toggle(pref(card, "Dark mode", ""), !self.light, THEME);
+                button(
+                    name(row(sys, 0), "cut"),
+                    "Check for updates  ↗",
+                    "bare",
+                    UPDATES,
+                );
             }
         }
     }

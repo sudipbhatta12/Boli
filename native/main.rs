@@ -19,7 +19,7 @@ use panel::*;
 use preferences::*;
 use runtime::{Audio, Runtime};
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     env,
     fs::{self, File},
     io::{self, Read, Write},
@@ -37,10 +37,19 @@ extern "C" {
     fn flock(fd: i32, op: i32) -> i32;
 }
 thread_local!(
+    static CLIENT: Cell<W> = const { Cell::new(NIL) };
+    static TIMER: Cell<u32> = const { Cell::new(0) };
+    static KEY_WATCH: Cell<u32> = const { Cell::new(0) };
     static ACTIONS: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
 );
 fn push(a: usize) {
-    ACTIONS.with(|q| q.borrow_mut().push(a))
+    ACTIONS.with(|q| q.borrow_mut().push(a));
+    // GTK and D-Bus signals enqueue work without running app code reentrantly.
+    CLIENT.with(|client| {
+        if !client.get().is_null() {
+            unsafe { schedule(client.get(), 1) }
+        }
+    });
 }
 const LOCK: usize = 20;
 const UNLOCK: usize = 21;
@@ -196,6 +205,7 @@ impl App {
         self.silence();
         self.panel.confirm = 0;
         self.panel.offset = 0;
+        self.panel.detail = None;
         self.panel.recording_note =
             self.panel.page == NOTES && (manual || gtk_window_is_active(self.panel.win) != 0);
         self.manual = manual || self.panel.recording_note;
@@ -601,15 +611,38 @@ impl App {
             self.silence();
             return;
         }
+        if a == UPDATES {
+            let _ = Command::new("xdg-open")
+                .arg("https://github.com/sudipbhatta12/Boli/releases/latest")
+                .spawn()
+                .map(reap);
+            return;
+        }
         if a == WARM && self.mode == 0 {
             self.panel.warm = !self.panel.warm;
             if self.panel.warm {
-                let _ = fs::remove_file(self.root.join("low-memory"));
+                let _ = atomic(&self.root.join("keep-ready"), "on");
                 self.rt.prewarm();
             } else {
-                let _ = atomic(&self.root.join("low-memory"), "on");
+                let _ = fs::remove_file(self.root.join("keep-ready"));
                 self.rt.cancel();
             }
+            self.refresh();
+            return;
+        }
+        if a == 0 {
+            return;
+        }
+        if a >= POINT || a == BACK {
+            if matches!(self.panel.page, OPEN | INSIGHTS) {
+                self.panel.detail = a.checked_sub(POINT).map(|v| v as u64);
+                self.refresh();
+            }
+            return;
+        }
+        if (FILTER..FILTER + 3).contains(&a) {
+            let i = a - FILTER;
+            self.panel.filter = (self.panel.filter != Some(i)).then_some(i);
             self.refresh();
             return;
         }
@@ -728,6 +761,7 @@ impl App {
             match (a - REC_ACTION) % 4 {
                 0 => self.play_row(idx),
                 1 => self.retry_as(idx, b'I'),
+                3 => self.retry_as(idx, b'E'),
                 _ => self.retry(idx),
             }
             self.refresh();
@@ -822,12 +856,23 @@ impl App {
                 .message("Finish or cancel the current dictation first.");
             return;
         }
-        let i = a % 100
-            + if self.panel.page == OPEN && a >= 100 {
-                self.panel.offset
-            } else {
-                0
+        let i = if let Some(id) = self
+            .panel
+            .detail
+            .filter(|_| a >= 100 && matches!(self.panel.page, OPEN | INSIGHTS))
+        {
+            let Some(i) = self.history.rows.iter().position(|e| e.id == id) else {
+                return;
             };
+            i
+        } else {
+            a % 100
+                + if self.panel.page == OPEN && a >= 100 {
+                    self.panel.offset
+                } else {
+                    0
+                }
+        };
         if a >= 100 && i >= self.history.rows.len() {
             return;
         }
@@ -997,7 +1042,7 @@ impl App {
         self.control();
         self.panel.autosave();
         if self.panel.check_clock()
-            && matches!(self.panel.page, OPEN | INSIGHTS)
+            && matches!(self.panel.page, OPEN | INSIGHTS | PANEL)
             && gtk_widget_get_visible(self.panel.win) != 0
         {
             self.refresh();
@@ -1159,9 +1204,54 @@ fn notice(msg: &str) {
         .spawn()
         .map(reap);
 }
-unsafe extern "C" fn tick(p: W) -> i32 {
-    (&mut *(p as *mut App)).tick();
+// The GLib loop sleeps on the masked shortcut device and control socket.
+unsafe fn schedule(p: W, ms: u32) {
+    TIMER.with(|id| {
+        let old = id.replace(0);
+        if old != 0 {
+            g_source_remove(old);
+        }
+        if ms > 0 {
+            id.set(g_timeout_add(ms, tick, p));
+        }
+    })
+}
+unsafe extern "C" fn readable(_: i32, _: u32, p: W) -> i32 {
+    dispatch(p);
     1
+}
+unsafe extern "C" fn tick(p: W) -> i32 {
+    TIMER.with(|id| id.set(0));
+    dispatch(p);
+    0
+}
+unsafe fn dispatch(p: W) {
+    let app = &mut *(p as *mut App);
+    // A shortcut change can replace the fd, even with the same numeric value.
+    KEY_WATCH.with(|id| {
+        let old = id.replace(0);
+        if old != 0 {
+            g_source_remove(old);
+        }
+    });
+    app.tick();
+    if let Some(fd) = app.keys.fd() {
+        KEY_WATCH.with(|id| id.set(g_unix_fd_add(fd, 1, readable, p)));
+    }
+    let ms = if ACTIONS.with(|q| !q.borrow().is_empty()) {
+        1
+    } else if app.mode != 0 || app.keys.down.is_some() || app.paste_at.is_some() {
+        18
+    } else if app.play.is_some() || app.panel.needs_save() || app.panel.confirm != 0 {
+        180
+    } else if !app.keys.ready() || app.locked {
+        4000
+    } else if gtk_widget_get_visible(app.panel.win) != 0 {
+        60000 - (now() % 60000) as u32
+    } else {
+        0
+    };
+    schedule(p, ms);
 }
 unsafe extern "C" fn quit(_: W) -> i32 {
     push(QUIT);
@@ -1250,7 +1340,10 @@ fn main() -> io::Result<()> {
         if cmd != "--background" {
             push(OPEN)
         }
-        g_timeout_add(18, tick, (&mut *app as *mut App).cast());
+        let ptr = (&mut *app as *mut App).cast();
+        CLIENT.with(|c| c.set(ptr));
+        g_unix_fd_add(app.server.as_raw_fd(), 1, readable, ptr);
+        schedule(ptr, 1);
         g_unix_signal_add(15, quit, NIL);
         g_unix_signal_add(2, quit, NIL);
         gtk_main();

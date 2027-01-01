@@ -135,12 +135,17 @@ impl Runtime {
             let mut parts = Vec::new();
             let mut failed = false;
             loop {
-                let msg = match q.recv_timeout(Duration::from_secs(60)) {
+                let next = if child.is_some() {
+                    q.recv_timeout(Duration::from_secs(30))
+                } else {
+                    q.recv().map_err(|_| RecvTimeoutError::Disconnected)
+                };
+                let msg = match next {
                     Ok(m) => m,
                     Err(e) => {
                         if e == RecvTimeoutError::Timeout
                             && !cfg!(test)
-                            && !root.join("low-memory").exists()
+                            && root.join("keep-ready").is_file()
                             && child.is_some()
                         {
                             if let Some(ch) = child.as_mut() {
@@ -370,7 +375,7 @@ fn idle_release() {
     assert!(b.text.contains("Americans"));
     assert_eq!(first, r.pid.load(SeqCst));
     eprintln!("Reused worker {first}");
-    thread::sleep(Duration::from_secs(58));
+    thread::sleep(Duration::from_secs(28));
     assert_eq!(first, r.pid.load(SeqCst));
     thread::sleep(Duration::from_secs(4));
     assert_eq!(0, r.pid.load(SeqCst));

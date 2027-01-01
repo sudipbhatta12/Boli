@@ -66,6 +66,9 @@ impl Keys {
         }
         Ok(file)
     }
+    pub fn fd(&self) -> Option<i32> {
+        self.file.as_ref().map(AsRawFd::as_raw_fd)
+    }
     pub fn ready(&self) -> bool {
         self.file.is_some()
     }

@@ -20,7 +20,10 @@ jobs:
       - run: rustc --version
       - run: python build.py
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libportaudio2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2 pulseaudio
+          pulseaudio --start --exit-idle-time=-1
       - run: python -m pip install -r requirements.txt
       - run: python -c "import av, sounddevice, faster_whisper, onnx_asr, shruti_onnx, tkinter"
       - run: python tests.py

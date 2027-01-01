@@ -268,7 +268,7 @@ class App:
         except Exception as ex:
             self.down = None
             self.status.set(str(ex))
-        self.root.after(30, self.poll)
+        self.root.after(30 if self.down or self.rec or self.busy else 125, self.poll)
 
     def paste(self):
         if self.root.focus_displayof() or self.rec:
@@ -578,9 +578,10 @@ class App:
             )
 
         banner.bind("<Configure>", draw)
+        files = rows()
+        self.activity(parent, files, True)
         self.text(parent, "RECENT DICTATIONS", 10, True, bold=True)
         items = self.scroller(parent)
-        files = rows()
         if len(files) > 20:
             bar = self.box(items)
 
@@ -661,27 +662,137 @@ class App:
             row = self.box(parent, pad=4, bg=self.card)
             self.text(row, "  " + name, 13, side="left")
             self.text(row, str(value) + "  ", 18, side="right")
-        values = [len(read(d / "transcript.txt").split()) for d in entries[:10][::-1]]
-        if values:
-            self.text(parent, "Words per recording", 12, bold=True)
-            c = tk.Canvas(parent, bg=self.card, height=160, highlightthickness=0)
-            c.pack(fill="x")
+        self.activity(parent, entries, False)
 
-            def plot(e):
-                c.delete("all")
-                pts = []
-                for i, v in enumerate(values):
-                    x = (i + 0.5) * e.width / len(values)
-                    y = 140 - 102 * v / max(1, max(values))
-                    pts.extend([x, y])
-                    c.create_text(x, y - 15, text=str(v), fill=self.ink)
-                    c.create_oval(
-                        x - 3, y - 3, x + 3, y + 3, fill="#c19c79", outline=""
+    def inspect_recording(self, path):
+        if not path.is_dir():
+            self.show(self.page)
+            return
+        w = tk.Toplevel(self.root, bg=self.bg)
+        w.title("Recording")
+        w.geometry("620x400")
+        head = self.box(w, pad=16)
+        self.text(
+            head,
+            datetime.fromtimestamp(int(path.name) / 1000).strftime("%d %b   %H:%M"),
+            12,
+            side="left",
+            bold=True,
+        )
+        value = read(path / "transcript.txt") or read(path / "partial.txt")
+        if value:
+            self.btn(head, "Copy", lambda: self.copy(value))
+        self.btn(head, "Play", lambda: self.play(path))
+        if not self.rec and not self.busy:
+            self.btn(head, "Retry", lambda: (w.destroy(), self.transcribe(path)))
+        text = tk.Text(
+            w,
+            wrap="word",
+            bg=self.card,
+            fg=self.ink,
+            relief="flat",
+            font=(self.font, 12),
+            padx=14,
+            pady=14,
+        )
+        text.pack(fill="both", expand=True, padx=16, pady=12)
+        text.insert("1.0", value or "Audio saved. Retry to create a transcript.")
+        text.configure(state="disabled")
+
+    def activity(self, parent, entries, mini):
+        data = []
+        for d in reversed(entries[:10]):
+            words = len(read(d / "transcript.txt").split())
+            secs = max(1, round(((d / "audio.wav").stat().st_size - 44) / 32000))
+            data.append((words, secs, round(60 * words / secs), d))
+        if not data:
+            return
+        metric = 0
+        selected = None
+        if not mini:
+            head = self.box(parent)
+            self.text(head, "Activity", 12, side="left", bold=True)
+
+            def change(i):
+                nonlocal metric
+                metric = i
+                draw()
+
+            for i, label in reversed(list(enumerate(("Words", "Seconds", "WPM")))):
+                self.btn(head, label, lambda i=i: change(i))
+        c = tk.Canvas(
+            parent,
+            bg=self.card,
+            height=104 if mini else 188,
+            highlightthickness=1,
+            highlightbackground=self.card,
+            highlightcolor=self.sub,
+            takefocus=True,
+            cursor="hand2",
+        )
+        c.pack(fill="x", pady=4)
+
+        def draw(e=None):
+            w, h = c.winfo_width(), c.winfo_height()
+            c.delete("all")
+            pts = []
+            peak = max(1, max(row[metric] for row in data))
+            for i, row in enumerate(data):
+                pts.extend(
+                    [(i + 0.5) * w / len(data), h - 35 - (h - 60) * row[metric] / peak]
+                )
+            if len(data) > 1:
+                c.create_line(*pts, fill=self.sub, width=2, smooth=True)
+            hint = f"{('Words', 'Seconds', 'WPM')[metric]}   ·   Last {len(data)}   ·   Select a point to open"
+            for i, (x, y) in enumerate(zip(pts[::2], pts[1::2])):
+                radius = 3
+                if i == selected:
+                    words, secs, pace, d = data[i]
+                    hint = (
+                        datetime.fromtimestamp(int(d.name) / 1000).strftime(
+                            "%d %b  %H:%M"
+                        )
+                        + f"    ·    {words} words    ·    {secs}s    ·    {pace} wpm"
                     )
-                if len(values) > 1:
-                    c.create_line(*pts, width=3, fill="#c19c79", smooth=True)
+                    c.create_line(x, y, x, h - 28, fill=self.sub, dash=(3, 4))
+                    radius = 6
+                c.create_oval(
+                    x - radius,
+                    y - radius,
+                    x + radius,
+                    y + radius,
+                    fill=self.ink,
+                    outline="",
+                )
+                c.create_text(x, y - 13, text=data[i][metric], fill=self.ink)
+            c.create_text(w / 2, h - 13, text=hint, fill=self.sub, font=(self.font, 10))
 
-            c.bind("<Configure>", plot)
+        def highlight(i):
+            nonlocal selected
+            if i != selected:
+                selected = i
+                draw()
+
+        def index(e):
+            return min(
+                len(data) - 1, max(0, e.x * len(data) // max(1, c.winfo_width()))
+            )
+
+        def move(delta):
+            highlight(((selected if selected is not None else -1) + delta) % len(data))
+
+        c.bind("<Configure>", draw)
+        c.bind("<Motion>", lambda e: highlight(index(e)))
+        c.bind("<Leave>", lambda e: highlight(None))
+        c.bind("<Button-1>", lambda e: self.inspect_recording(data[index(e)][3]))
+        c.bind("<Left>", lambda e: move(-1))
+        c.bind("<Right>", lambda e: move(1))
+        c.bind(
+            "<Return>",
+            lambda e: self.inspect_recording(
+                data[selected if selected is not None else -1][3]
+            ),
+        )
 
     def new_note(self, t=""):
         self.save()
@@ -825,18 +936,48 @@ class App:
             write(HOME / "prefs.json", json.dumps(self.cfg))
             self.show("Settings")
 
+        import webbrowser
+
+        tabs = self.box(area)
+        current = getattr(self, "settings_tab", "General")
+
+        def select(tab):
+            self.settings_tab = tab
+            self.show("Settings")
+
+        for tab in ("General", "Shortcuts", "History", "Recovery"):
+            if current == tab:
+                self.text(tabs, "  " + tab + "  ", 11, side="left", bold=True)
+            else:
+                self.btn(tabs, tab, lambda tab=tab: select(tab), "left")
+
+        def group(title):
+            content = self.box(self.box(area, bg=self.card), pad=18)
+            self.text(content, title, 13, bold=True)
+            return content
+
         trigger = [ALT, "F8", "F9", "F10", "F11", "F12"]
+        controls = {}
+        if current == "General":
+            controls["language"] = group("Speech")
+            controls["format"] = controls["copy"] = controls["paste"] = group("Writing")
+            controls["theme"] = group("Appearance")
+        elif current == "Shortcuts":
+            controls["key"] = group("Hold to speak or double-tap for hands-free")
+            controls["ne"] = controls["en"] = group("Language shortcuts")
         for k, name, options in [
-            ("language", "Speech language", list(LANG)),
-            ("theme", "Appearance", ["Dark", "Light"]),
+            ("language", "Language", list(LANG)),
+            ("theme", "Theme", ["Dark", "Light"]),
             ("format", "Auto-format text", [True, False]),
             ("copy", "Copy to clipboard", [True, False]),
-            ("paste", "Automatic paste", [True, False]),
+            ("paste", "Paste into active app", [True, False]),
             ("key", "Dictation", trigger),
             ("ne", "नेपाली", ["Off"] + trigger),
             ("en", "English", ["Off"] + trigger),
         ]:
-            r = self.box(area)
+            if k not in controls:
+                continue
+            r = self.box(controls[k])
             self.text(r, name, 11, side="left")
             val = self.cfg[k]
             if type(val) == bool:
@@ -850,7 +991,24 @@ class App:
                 cb.bind(
                     "<<ComboboxSelected>>", lambda e, key=k: update(key, e.widget.get())
                 )
-        r = self.box(area)
+        if current == "General":
+            self.btn(
+                area,
+                "Check for updates ↗",
+                lambda: webbrowser.open(
+                    "https://github.com/sudipbhatta12/Boli/releases/latest"
+                ),
+            )
+            return
+        if current == "Shortcuts":
+            self.text(
+                area, "Press Escape twice to cancel and keep the audio.", 10, True
+            )
+            return
+        if current == "Recovery":
+            self.recovery(group("Failed and cancelled"))
+            return
+        r = self.box(group("Recording history"))
         self.text(r, "Keep recordings", 11, side="left")
         options = [10, 25, 50, 100, 0]
         labels = ["Last 10", "Last 25", "Last 50", "Last 100", "Keep everything"]
@@ -874,7 +1032,9 @@ class App:
             self.show("Settings")
 
         cb.bind("<<ComboboxSelected>>", choose)
-        self.text(area, "Failed recordings", 12, bold=True)
+        self.text(area, "Saved notes are kept separately.", 10, True)
+
+    def recovery(self, area):
         failed = [
             d
             for d in rows()
